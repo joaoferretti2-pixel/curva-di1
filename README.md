@@ -1,67 +1,71 @@
-# Monitor e Interpolação da Curva de Juros DI1 (B3)
+# Monitor Quantitativo e Interpolação da Curva de Juros DI1 (B3)
 
-Aplicação profissional em Python para coleta de dados de mercado da **B3** e **Banco Central**, cálculo dos prazos na convenção brasileira de contagem de dias úteis (**DU/252**) e **interpolação da estrutura a termo das taxas de juros (Curva Pré)** com **atualização automática em tempo real**.
+Aplicação em Python para coleta de dados de mercado da **B3** e **Banco Central**, contagem oficial de dias úteis (**DU/252** com calendário ANBIMA/B3), interpolação avançada da Estrutura a Termo das Taxas de Juros (**Curva Pré**), precificação implícita do **COPOM** e comparação histórica de curvas em tempo real.
 
 ---
 
 ## 🚀 Como Executar
 
-Você tem duas formas prontas para visualizar a curva atualizando automaticamente:
-
 ### 1. Dashboard Interativo Web (Streamlit + Plotly)
-Ideal para análise aprofundada, alternar entre métodos de interpolação, inspecionar contratos com hover, calcular taxas para prazos customizados e exportar para CSV:
+Ideal para análise completa, filtros de liquidez, comparação histórica, precificação do COPOM, calculadora com PU/DV01/Forward e exportação em CSV:
 
 ```bash
 streamlit run app.py
 ```
-*Acesse no navegador:* `http://localhost:8501`
+Ou dê um duplo clique em `iniciar_dashboard.bat` (abre em `http://localhost:8501`).
 
 **Recursos do Dashboard:**
-- 🔄 **Auto-Refresh reativo** configurável (10s, 15s, 30s, 60s ou manual).
-- 📊 **Comparação de Modelos:** Flat-Forward (B3), Monotone Spline (PCHIP), Cubic Spline, Nelson-Siegel e Curva Forward 1M.
-- 📉 **Painel de Spread ($\Delta$ bps):** Comparação em tempo real com o Ajuste Anterior ($D-1$) da B3.
-- 🧮 **Calculadora de Taxa Teórica:** Informe qualquer quantidade de dias úteis ou data futura e obtenha a taxa interpolada e o Preço Unitário (PU).
-- 📋 **Tabela de Vértices Ativos:** Contratos DI1 com cotação atual, bid, ask, volume, contratos em aberto e botão de download em CSV.
+- 🔄 **Auto-Refresh reativo** (10s, 15s, 30s, 60s ou manual) com status de pregão (**Aberto / Fechado**) e horário de Brasília (**BRT**), incluindo fallback automático para o último ajuste oficial B3 em fins de semana/feriados.
+- 💧 **Filtros de Liquidez:** filtre por contratos com negócios hoje, volume mínimo ou apenas vencimentos de Janeiro (`DI1F`).
+- 📊 **5 Modelos de Interpolação:** Flat-Forward (oficial B3), **Nelson-Siegel-Svensson (padrão ANBIMA)**, Monotone Spline (PCHIP), Cubic Spline Natural, Nelson-Siegel (NS) e Curva Forward 1M (21 DU).
+- 🕰️ **Comparação Histórica:** sobreponha a curva de 1 semana atrás, 1 mês atrás, 3 meses atrás ou qualquer data histórica oficial da B3.
+- 🏛️ **Precificação Implícita do COPOM:** calcula quantos bps de corte/alta o mercado precifica em cada reunião futura usando o calendário oficial do BCB.
+- 📐 **Indicadores de Mesa:** inclinações (`2A × 10A`, `1A × 5A`), `Butterfly (2/5/10A)` e erro de calibração (`RMSE` em bps) dos modelos paramétricos.
+- 🧮 **Calculadora Completa:** taxa spot (por DU ou Data Futura), **PU teórico (base R$ 100k)**, **DV01 por contrato e por posição**, Duration Modificada e **Taxa Forward entre quaisquer duas datas/prazos**.
+- 📈 **Evolução Intradia:** acompanha a trajetória de contratos escolhidos durante a sessão aberta.
+- 📋 **Tabela & Exportação:** vértices DI1 com `DV01`, `PU`, liquidez e download em CSV (tanto dos vértices quanto da curva interpolada).
 
 ---
 
-### 2. Janela Desktop Nativa com Atualização Automática (Matplotlib FuncAnimation)
-Se você prefere uma janela gráfica desktop leve que atualiza a cada 15 segundos:
+### 2. Publicar Online pelo GitHub (Streamlit Community Cloud)
+1. Envie os arquivos do projeto (`app.py`, `di_curve.py`, `requirements.txt` e `.streamlit/config.toml`) para o seu repositório no GitHub.
+2. Acesse [share.streamlit.io](https://share.streamlit.io) e conecte sua conta GitHub.
+3. Clique em **Create app**, selecione o repositório, a branch (`main`) e informe `app.py` em **Main file path**.
+4. Clique em **Deploy** para gerar seu link público ou privado.
+
+---
+
+### 3. Janela Desktop Nativa (Matplotlib Multi-Thread)
+Monitor desktop leve com coleta em thread em segundo plano (sem travar a interface):
 
 ```bash
 python live_chart.py
 ```
-
-Você também pode personalizar o intervalo de atualização (em segundos):
+Opções disponíveis:
 ```bash
 python live_chart.py --intervalo 30
+python live_chart.py --eixo du
+python live_chart.py --apenas-negociados --volume-minimo 100
+python live_chart.py --apenas-janeiro
 ```
+Ou dê um duplo clique em `iniciar_grafico_live.bat`.
 
 ---
 
 ## 📐 Metodologias e Convenções de Mercado
 
 1. **Convenção de Dias Úteis (DU/252):**
-   - Utiliza o calendário oficial de feriados nacionais da B3 e ANBIMA através da biblioteca `pyield`.
-   - Fator de capitalização:
-     $$(1 + R)^{DU / 252}$$
+   - Calendário oficial brasileiro de feriados nacionais (ANBIMA / B3) via `pyield`.
+   - Capitalização exponencial: $(1 + R)^{DU / 252}$ e $PU = \frac{100.000}{(1 + R)^{DU/252}}$.
 
-2. **Vértice Curto (DU = 1):**
-   - Ancorado na taxa Selic/DI Over apurada pelo Banco Central do Brasil.
+2. **Flat-Forward (Convenção Oficial B3 / ANBIMA):**
+   - Interpolação linear em $\ln\left[(1 + R)^{DU/252}\right]$, garantindo taxa a termo constante entre vértices adjacentes e ausência de arbitragem.
 
-3. **Flat-Forward (Convenção Oficial B3 / ANBIMA):**
-   - Assume taxa a termo constante entre vértices adjacentes. Equivale à interpolação linear do logaritmo do fator de acumulação:
-     $$\ln\left[(1 + R)^{DU/252}\right]$$
-   - Garante a ausência de oportunidades de arbitragem na curva a termo.
+3. **Nelson-Siegel-Svensson (NSS — Padrão ANBIMA):**
+   - Modelo paramétrico com 6 parâmetros ($\beta_0, \beta_1, \beta_2, \beta_3, \tau_1, \tau_2$) que captura nível, inclinação e dupla curvatura na ETTJ brasileira.
 
-4. **Monotone Cubic Spline (PCHIP):**
-   - Spline cúbica com preservação de monotonicidade local. Elimina oscilações indesejadas (*overshooting*) comuns em splines cúbicas naturais.
-
-5. **Modelo Paramétrico de Nelson-Siegel:**
-   - Decompõe a curva em três fatores econômicos: Nível ($\beta_0$), Inclinação ($\beta_1$) e Curvatura ($\beta_2$).
-
-6. **Curva a Termo (Forward Rates):**
-   - Taxa a termo de 1 mês (21 dias úteis à frente) para identificar as expectativas implícitas do mercado sobre decisões do COPOM.
+4. **Precificação Implícita do COPOM:**
+   - Extração das taxas *forward* entre as datas de efetividade das reuniões oficiais do COPOM divulgadas pelo Banco Central.
 
 ---
 
@@ -69,17 +73,8 @@ python live_chart.py --intervalo 30
 
 | Arquivo | Descrição |
 | :--- | :--- |
-| `di_curve.py` | Módulo quantitativo com a classe `DICurve`, coleta de dados B3/BCB e algoritmos de interpolação. |
-| `app.py` | Dashboard completo em Streamlit com gráficos interativos em Plotly e atualização em tempo real. |
-| `live_chart.py` | Script com animação automática em Matplotlib (janela desktop). |
-| `requirements.txt` | Lista de bibliotecas utilizadas. |
-
----
-
-## 📦 Bibliotecas Utilizadas
-
-- `pyield`: Coleta de derivativos B3, taxas Selic/BCB e cálculo de dias úteis com calendário nacional.
-- `polars` & `pandas`: Processamento vetorial e manipulação de séries temporais financeiras.
-- `numpy` & `scipy`: Otimização, regressão não-linear (Nelson-Siegel) e algoritmos de interpolação (`PchipInterpolator`, `CubicSpline`).
-- `streamlit` & `plotly`: Interface web reativa e gráficos financeiros interativos.
-- `matplotlib`: Renderização do monitor gráfico desktop com `FuncAnimation`.
+| `di_curve.py` | Motor quantitativo (`DICurve`), coleta B3/BCB, histórico, filtros de liquidez, 5 interpoladores, COPOM e risco (PU/DV01). |
+| `app.py` | Dashboard interativo completo em Streamlit + Plotly. |
+| `live_chart.py` | Monitor gráfico desktop em Matplotlib com coleta assíncrona multi-thread. |
+| `.streamlit/config.toml` | Configuração nativa de tema dark do Streamlit. |
+| `requirements.txt` | Dependências Python para execução local e deploy no Streamlit Cloud. |
