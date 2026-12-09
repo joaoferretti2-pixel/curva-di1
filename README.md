@@ -1,5 +1,9 @@
 # Monitor Quantitativo e Interpolação da Curva de Juros DI1 (B3)
 
+[![Abrir Dashboard Online](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://curva-di1.streamlit.app/)
+
+🔗 **Acesso direto ao dashboard online:** https://curva-di1.streamlit.app/
+
 Aplicação em Python para coleta de dados de mercado da **B3** e **Banco Central**, contagem oficial de dias úteis (**DU/252** com calendário ANBIMA/B3), interpolação avançada da Estrutura a Termo das Taxas de Juros (**Curva Pré**), precificação implícita do **COPOM** e comparação histórica de curvas em tempo real.
 
 ---
